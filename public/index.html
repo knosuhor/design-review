@@ -31,15 +31,16 @@
   <section class="card upload-card">
     <h1>Wgraj stronę do recenzji</h1>
     <p class="muted">
-      Spakuj pliki HTML, CSS, JS, obrazy i inne zasoby do jednego pliku <code>.zip</code>.
-      Plik <code>index.html</code> zostanie automatycznie otwarty jako strona główna.
+      Wgraj pojedynczy plik <code>.html</code> albo spakuj pliki HTML, CSS, JS, obrazy i inne
+      zasoby do jednego pliku <code>.zip</code>. Plik <code>index.html</code> zostanie
+      automatycznie otwarty jako strona główna.
     </p>
 
     <form id="upload-form">
-      <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Wybierz plik ZIP">
-        <input type="file" id="file" accept=".zip,application/zip,application/x-zip-compressed" hidden>
+      <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Wybierz plik ZIP albo HTML">
+        <input type="file" id="file" accept=".zip,.html,.htm,application/zip,application/x-zip-compressed,text/html" hidden>
         <div class="dz-icon">⬆</div>
-        <div class="dz-text"><strong>Przeciągnij tutaj plik ZIP</strong> lub <span class="link">wybierz z dysku</span></div>
+        <div class="dz-text"><strong>Przeciągnij tutaj plik ZIP lub HTML</strong> lub <span class="link">wybierz z dysku</span></div>
         <div class="dz-file" id="dz-file" hidden></div>
       </div>
 
@@ -79,7 +80,7 @@
 
     <div id="empty" class="empty" hidden>
       <p><strong>Nie ma jeszcze żadnych stron.</strong></p>
-      <p class="muted">Wgraj pierwsze archiwum ZIP, aby zacząć zbierać komentarze.</p>
+      <p class="muted">Wgraj pierwszy plik ZIP lub HTML, aby zacząć zbierać komentarze.</p>
     </div>
   </section>
 
@@ -155,7 +156,7 @@
 </dialog>
 
 <div id="toast" class="toast" hidden></div>
-<input type="file" id="replace-file" accept=".zip,application/zip,application/x-zip-compressed" hidden>
+<input type="file" id="replace-file" accept=".zip,.html,.htm,application/zip,application/x-zip-compressed,text/html" hidden>
 <script src="/net.js"></script>
 <script src="/dialog.js"></script>
 <script src="/app.js"></script>

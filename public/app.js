@@ -298,7 +298,7 @@ function renderProjects(projects) {
     replaceBtn.className = 'btn icon';
     replaceBtn.type = 'button';
     replaceBtn.textContent = '🔄';
-    replaceBtn.title = 'Podmień pliki – wgraj nowszą wersję ZIP (link i komentarze bez zmian)';
+    replaceBtn.title = 'Podmień pliki – wgraj nowszą wersję ZIP lub HTML (link i komentarze bez zmian)';
     replaceBtn.setAttribute('aria-label', replaceBtn.title);
     replaceBtn.addEventListener('click', () => {
       replaceTarget = project;
@@ -643,13 +643,17 @@ logoutBtn.addEventListener('click', async () => {
 
 /* --------------------------------- upload --------------------------------- */
 
+// Archiwum ZIP albo pojedynczy plik HTML (bez pakowania).
+const UPLOAD_RE = /\.(zip|html?)$/i;
+const UPLOAD_ERROR = 'Wybierz plik .zip albo pojedynczy plik .html';
+
 function setFile(file) {
-  if (file && !/\.zip$/i.test(file.name)) {
+  if (file && !UPLOAD_RE.test(file.name)) {
     selectedFile = null;
     fileInput.value = '';
     fileLabel.hidden = true;
     errorEl.hidden = false;
-    errorEl.textContent = 'Wybierz plik z rozszerzeniem .zip';
+    errorEl.textContent = UPLOAD_ERROR;
     return;
   }
   selectedFile = file || null;
@@ -658,7 +662,7 @@ function setFile(file) {
     fileLabel.hidden = false;
     fileLabel.textContent = `${selectedFile.name} · ${formatBytes(selectedFile.size)}`;
     if (!nameInput.value.trim()) {
-      nameInput.value = selectedFile.name.replace(/\.zip$/i, '').slice(0, 120);
+      nameInput.value = selectedFile.name.replace(UPLOAD_RE, '').slice(0, 120);
     }
   } else {
     fileLabel.hidden = true;
@@ -686,7 +690,7 @@ form.addEventListener('submit', (e) => {
   e.preventDefault();
   if (!selectedFile) {
     errorEl.hidden = false;
-    errorEl.textContent = 'Najpierw wybierz plik .zip ze stroną.';
+    errorEl.textContent = 'Najpierw wybierz plik .zip lub .html ze stroną.';
     dropzone.focus();
     return;
   }
@@ -758,8 +762,8 @@ replaceInput.addEventListener('change', async () => {
   replaceInput.value = '';
   if (!file || !project) return;
 
-  if (!/\.zip$/i.test(file.name)) {
-    toast('Wybierz plik z rozszerzeniem .zip', true);
+  if (!UPLOAD_RE.test(file.name)) {
+    toast(UPLOAD_ERROR, true);
     return;
   }
 

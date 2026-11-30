@@ -736,6 +736,27 @@ async function main() {
   check('eksport zawiera fragment kodu z pliku', /```html\n\s*<h1>NOWA WERSJA<\/h1>/.test(exportText));
   check('eksport zawiera odpowiedzi', exportText.includes('**Właściciel:** Poprawione'));
 
+  console.log('\n5j. Pojedynczy plik HTML zamiast ZIP');
+  const htmlForm = new FormData();
+  htmlForm.append('file', new Blob(['<!doctype html><title>J</title><h1>Jeden plik</h1>'], { type: 'text/html' }), 'Makieta 3D.html');
+  const htmlRes = await fetch(`${BASE}/api/projects`, { method: 'POST', body: htmlForm });
+  const htmlJson = await htmlRes.json();
+  const single = htmlJson.project || {};
+  check('upload pliku .html (201)', htmlRes.status === 201, JSON.stringify(htmlJson));
+  check('plik zapisany jako index.html, 1 plik', single.entry === 'index.html' && single.files === 1,
+    `${single.entry} / ${single.files}`);
+  check('nazwa projektu bez rozszerzenia', single.name === 'Makieta 3D', String(single.name));
+  const singlePage = await (await fetch(`${BASE}/p/${single.id}/index.html`)).text();
+  check('strona z pliku HTML ma warstwę adnotacji', singlePage.includes('Jeden plik') && singlePage.includes('/annotator.js'));
+  const htmlReplace = new FormData();
+  htmlReplace.append('file', new Blob(['<!doctype html><h1>Druga wersja</h1>'], { type: 'text/html' }), 'inna-nazwa.htm');
+  const htmlReplaceRes = await fetch(`${BASE}/api/projects/${single.id}/replace`, { method: 'POST', body: htmlReplace });
+  const replacedSingle = (await htmlReplaceRes.json()).project || {};
+  check('podmiana plikiem o innej nazwie zostawia index.html',
+    htmlReplaceRes.status === 200 && replacedSingle.entry === 'index.html'
+      && (await (await fetch(`${BASE}/p/${single.id}/index.html`)).text()).includes('Druga wersja'));
+  await fetch(`${BASE}/api/projects/${single.id}`, { method: 'DELETE' });
+
   await participantTests(project);
 
   await notificationTests();

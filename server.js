@@ -97,7 +97,7 @@ function fixFilename(name) {
 function safeBase(name) {
   return (
     String(name)
-      .replace(/\.zip$/i, '')
+      .replace(/\.(zip|html?)$/i, '')
       .replace(/[\u0000-\u001f]/g, '')
       .trim()
       .slice(0, 120) || 'Projekt'
@@ -328,17 +328,38 @@ app.post('/api/notifications/test', auth.requireAuthApi, async (req, res) => {
 const upload = multer({
   storage: multer.diskStorage({
     destination: (req, file, cb) => cb(null, store.TMP_DIR),
-    filename: (req, file, cb) => cb(null, store.newId() + '.zip'),
+    filename: (req, file, cb) => cb(null, store.newId() + '.upload'),
   }),
   limits: { fileSize: MAX_UPLOAD, files: 1 },
   fileFilter: (req, file, cb) => {
     const looksZip =
       /\.zip$/i.test(file.originalname || '') ||
       ['application/zip', 'application/x-zip-compressed', 'multipart/x-zip'].includes(file.mimetype);
-    if (!looksZip) return cb(Object.assign(new Error('Dozwolone są wyłącznie pliki .zip'), { status: 400 }));
+    if (!looksZip && !isHtmlUpload(file)) {
+      return cb(Object.assign(new Error('Dozwolone są pliki .zip albo pojedynczy plik .html'), { status: 400 }));
+    }
     cb(null, true);
   },
 });
+
+/** Pojedynczy plik HTML zamiast archiwum (rozszerzenie decyduje przed typem MIME). */
+function isHtmlUpload(file) {
+  const name = String(file.originalname || '');
+  if (/\.zip$/i.test(name)) return false;
+  return /\.html?$/i.test(name) || file.mimetype === 'text/html';
+}
+
+/**
+ * Wgrany plik do katalogu projektu: ZIP rozpakowujemy, pojedynczy HTML
+ * zapisujemy zawsze jako index.html – podmiana na plik o innej nazwie
+ * zachowuje przypisanie komentarzy do strony.
+ */
+async function unpackUpload(file, destDir) {
+  if (!isHtmlUpload(file)) return extractZip(file.path, destDir);
+  await fsp.mkdir(destDir, { recursive: true });
+  await fsp.copyFile(file.path, path.join(destDir, 'index.html'));
+  return ['index.html'];
+}
 
 /* ------------------------------- API: projekty ---------------------------- */
 
@@ -396,7 +417,7 @@ app.post('/api/projects', auth.requireAuthApi, upload.single('file'), async (req
   const tmpFile = req.file && req.file.path;
   let dir = null;
   try {
-    if (!req.file) return res.status(400).json({ error: 'Nie przesłano pliku .zip' });
+    if (!req.file) return res.status(400).json({ error: 'Nie przesłano pliku (.zip albo .html).' });
 
     const provided = clampStr(req.body && req.body.name, 120);
     const name = provided || safeBase(fixFilename(req.file.originalname));
@@ -407,7 +428,7 @@ app.post('/api/projects', auth.requireAuthApi, upload.single('file'), async (req
 
     let files;
     try {
-      files = await extractZip(tmpFile, dir);
+      files = await unpackUpload(req.file, dir);
     } catch (err) {
       await fsp.rm(dir, { recursive: true, force: true });
       return res.status(400).json({ error: err.message || 'Nie udało się rozpakować archiwum.' });
@@ -555,13 +576,13 @@ app.post('/api/projects/:id/replace', auth.requireAuthApi, upload.single('file')
   try {
     if (!project) return res.status(404).json({ error: 'Projekt nie istnieje.' });
     if (isUrlProject(project)) {
-      return res.status(400).json({ error: 'Strony na żywo nie podmienia się archiwum ZIP.' });
+      return res.status(400).json({ error: 'Strony na żywo nie podmienia się plikami.' });
     }
-    if (!req.file) return res.status(400).json({ error: 'Nie przesłano pliku .zip' });
+    if (!req.file) return res.status(400).json({ error: 'Nie przesłano pliku (.zip albo .html).' });
 
     let files;
     try {
-      files = await extractZip(tmpFile, staging);
+      files = await unpackUpload(req.file, staging);
     } catch (err) {
       return res.status(400).json({ error: err.message || 'Nie udało się rozpakować archiwum.' });
     }

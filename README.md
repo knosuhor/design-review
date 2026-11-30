@@ -207,10 +207,11 @@ i odpowiedzi obok imienia pojawia się pole **„E-mail (opcjonalnie)”**
 - lista przesłanych stron (nazwa, data, rozmiar, liczba plików, wykryty plik startowy),
 - **✎** za nazwą projektu – zmiana nazwy w miejscu (Enter lub kliknięcie obok
   zapisuje, Escape anuluje); link do recenzji i komentarze się nie zmieniają,
-- przeciągnij i upuść plik `.zip` albo wybierz go z dysku (limit 50 MB),
+- przeciągnij i upuść plik `.zip` albo **pojedynczy plik `.html`** (bez
+  pakowania) lub wybierz go z dysku (limit 50 MB),
 - **Kopiuj link** – skopiowanie adresu do udostępnienia recenzentowi,
 - akcje przy projekcie to ikony (oszczędzają miejsce): **👁** widok recenzji,
-  **↗** sama strona w nowej karcie, **🔄** podmiana plików na nowszą wersję ZIP,
+  **↗** sama strona w nowej karcie, **🔄** podmiana plików na nowszą wersję ZIP lub HTML,
   **⬇** pobranie projektu jako ZIP, **🔒/🔓** hasło dostępu,
   **🗑** usunięcie strony wraz z komentarzami.
   Pełny opis każdej ikony pojawia się po najechaniu myszą. Usunięcie strony
@@ -301,8 +302,8 @@ Wymagania i ograniczenia:
 
 ### Podmiana plików (nowa wersja)
 
-Ikona **🔄** przy projekcie pozwala wgrać nowe archiwum ZIP do **istniejącej**
-strony:
+Ikona **🔄** przy projekcie pozwala wgrać nowe archiwum ZIP (albo nowy plik
+HTML) do **istniejącej** strony:
 
 - link do recenzji (`/v/<id>`) się nie zmienia,
 - hasło dostępu i wszystkie komentarze zostają,
@@ -371,6 +372,9 @@ np. po przeniesieniu ze stagingu na produkcję:
 
 ### Wgrywanie ZIP
 
+- Zamiast archiwum można wgrać **pojedynczy plik `.html`** (np. strona z CSS
+  i JS w środku albo z bibliotekami z CDN). Zapisywany jest zawsze jako
+  `index.html`, więc podmiana na plik o innej nazwie nie gubi komentarzy.
 - Plik startowy wykrywany jest automatycznie: preferowany `index.html`,
   w drugiej kolejności najpłycej położony plik HTML. Działa też ZIP ze stroną
   w podkatalogu (np. `moj-projekt/index.html`) — ścieżki względne zasobów pozostają poprawne.
@@ -517,7 +521,7 @@ sample/landing.zip     przykładowa strona do testów
 | `GET` | `/api/notifications` | **tylko zalogowany** | stan powiadomień mailowych (`enabled`, adres, tryb, czasy) |
 | `POST` | `/api/notifications/test` | **tylko zalogowany** | wysyłka testowego maila |
 | `GET` | `/api/projects` | **tylko zalogowany** | lista stron + `snippet` (skrypt do wklejenia na stronach na żywo) |
-| `POST` | `/api/projects` | **tylko zalogowany** | upload ZIP (`multipart/form-data`: `file`, opcjonalnie `name`) |
+| `POST` | `/api/projects` | **tylko zalogowany** | upload ZIP albo pojedynczego pliku HTML (`multipart/form-data`: `file`, opcjonalnie `name`) |
 | `POST` | `/api/projects/url` | **tylko zalogowany** | strona na żywo: `{ "url": "https://…", "name": "…" }` (nazwa opcjonalna); zwraca projekt i `snippet` |
 | `POST` | `/api/projects/:id/url` | **tylko zalogowany** | zmiana adresu strony na żywo (`{ "url": "https://…" }`); link, hasło i komentarze bez zmian; zwraca `originChanged` i `snippet` |
 | `POST` | `/api/projects/:id/replace` | **tylko zalogowany** | podmiana plików istniejącej strony (`multipart/form-data`: `file`); link, hasło i komentarze bez zmian; nie dotyczy stron na żywo |
