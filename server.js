@@ -169,9 +169,30 @@ function publicOrigin(req) {
   return proto + '://' + req.get('host');
 }
 
+/**
+ * Skrypt do wklejenia na stronie na żywo. Nie wstawia <script src> wprost:
+ * zwykli odwiedzający (strona otwarta normalnie, nie w ramce) nie pobierają
+ * niczego z serwera Design Review, a w ramce plik ładuje się asynchronicznie.
+ * Dzięki temu niedostępny lub wolny serwer nigdy nie wstrzymuje ładowania
+ * strony (np. startu Elementora – animacji, lightboxa, edytora). Ramki innych
+ * stron (np. podgląd w edytorze Elementora) rozpoznajemy po ancestorOrigins.
+ * Bez wersji w adresie – zob. komentarz przy annotator().
+ */
 function annotatorSnippet(req) {
-  // Bez wersji w adresie – zob. komentarz przy annotator().
-  return '<script src="' + publicOrigin(req) + '/annotator.js" defer></script>';
+  const origin = JSON.stringify(publicOrigin(req)).replace(/</g, '\\u003c');
+  return [
+    '<script>',
+    '/* Design Review – warstwa komentarzy; ładuje się tylko w ramce widoku recenzji. */',
+    '(function (o) {',
+    '  var a = location.ancestorOrigins;',
+    '  if (window.top === window || (a && a.length && a[0] !== o)) return;',
+    "  var s = document.createElement('script');",
+    "  s.src = o + '/annotator.js';",
+    '  s.async = true;',
+    '  (document.head || document.documentElement).appendChild(s);',
+    '})(' + origin + ');',
+    '</script>',
+  ].join('\n');
 }
 
 /** Adres strony do recenzji: tylko http(s), bez danych logowania i kotwicy. */

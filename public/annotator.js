@@ -9,8 +9,9 @@
  * tekstu (ścieżka XPath + offsety znaków, z awaryjnym wyszukiwaniem tekstu).
  *
  * Ten sam plik obsługuje strony na żywo (np. WordPress), na których wkleja
- * się go jednorazowo jako <script src=".../annotator.js" defer>. Poza ramką
- * widoku recenzji nic nie robi – zwykli odwiedzający strony go nie widzą.
+ * się jednorazowo krótki skrypt ładujący ten plik asynchronicznie i tylko
+ * w ramce widoku recenzji (zob. annotatorSnippet w server.js). Poza ramką
+ * nic nie robi – zwykli odwiedzający strony go nie widzą.
  */
 
 (function () {

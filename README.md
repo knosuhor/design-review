@@ -231,7 +231,17 @@ i bez zrzutów ekranu:
    (np. `https://twoja-strona.pl/oferta/`; `https://` można pominąć).
 2. Pojawi się okno z gotowym skryptem i przyciskiem **📋 Kopiuj skrypt**:
    ```html
-   <script src="https://<adres-design-review>/annotator.js" defer></script>
+   <script>
+   /* Design Review – warstwa komentarzy; ładuje się tylko w ramce widoku recenzji. */
+   (function (o) {
+     var a = location.ancestorOrigins;
+     if (window.top === window || (a && a.length && a[0] !== o)) return;
+     var s = document.createElement('script');
+     s.src = o + '/annotator.js';
+     s.async = true;
+     (document.head || document.documentElement).appendChild(s);
+   })("https://<adres-design-review>");
+   </script>
    ```
    Wklej go **raz** na stronie – działa na wszystkich jej podstronach. Najprościej
    przez wtyczkę **WPCode** (Header & Footer → *Footer*) albo
@@ -241,6 +251,14 @@ i bez zrzutów ekranu:
 
 Jak to działa:
 
+- Skrypt **nie wstawia `<script src>` wprost**: zwykły odwiedzający (strona
+  otwarta normalnie, nie w ramce) niczego nie pobiera z serwera Design Review,
+  a w ramce plik `annotator.js` ładuje się asynchronicznie. Niedostępny albo
+  wolny serwer Design Review nie wstrzymuje więc startu strony (Elementor,
+  animacje, lightbox). Ramki innych stron, np. podgląd w edytorze Elementora,
+  rozpoznaje po `location.ancestorOrigins`. Starszy skrypt
+  `<script src="…/annotator.js" defer>` warto zamienić na ten – `defer`
+  wstrzymywał uruchomienie skryptów strony do czasu pobrania pliku.
 - Widok recenzji ładuje stronę w ramce. Skrypt na stronie WordPress uruchamia
   się **tylko wtedy, gdy ramką jest widok Design Review** (rozpoznaje go po
   adresie, z którego sam został pobrany). Zwykli odwiedzający, a także obce

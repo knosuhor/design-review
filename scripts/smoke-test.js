@@ -472,7 +472,12 @@ async function main() {
   // Skrypt wkleja się raz, więc nie może zawierać wersji – stary numer
   // zostałby w kodzie strony po aktualizacji aplikacji.
   check('odpowiedź zawiera skrypt do wklejenia (bez wersji w adresie)',
-    /<script src="https?:\/\/[^"]+\/annotator\.js" defer><\/script>/.test(liveJson.snippet || ''),
+    /\}\)\("https?:\/\/[^"]+"\);/.test(liveJson.snippet || '') && /'\/annotator\.js'/.test(liveJson.snippet || '')
+      && !/annotator\.js\?v=/.test(liveJson.snippet || ''),
+    liveJson.snippet);
+  check('skrypt nie blokuje strony: bez <script src>, async i tylko w ramce',
+    !/<script\s+src=/.test(liveJson.snippet || '') && /s\.async = true/.test(liveJson.snippet || '')
+      && /window\.top === window/.test(liveJson.snippet || ''),
     liveJson.snippet);
 
   const listLive = await (await fetch(`${BASE}/api/projects`)).json();
@@ -554,7 +559,7 @@ async function main() {
     headers: { 'X-Forwarded-Proto': 'https' },
   })).json();
   check('protokół skryptu z X-Forwarded-Proto (proxy HTTPS)',
-    String(proxied.snippet || '').startsWith('<script src="https://'), proxied.snippet);
+    /\}\)\("https:\/\//.test(String(proxied.snippet || '')), proxied.snippet);
 
   const eidPin = await (await liveComment('/oferta/', {
     anchor: { x: 1, y: 2, target: { xpath: '/body[1]/div[3]/img[1]', fx: 0.5, fy: 0.5,
