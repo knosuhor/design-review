@@ -15,6 +15,7 @@ const subscribers = require('./lib/subscribers');
 const { extractZip, detectEntry, packDir } = require('./lib/zip');
 const agentExport = require('./lib/agent-export');
 const mime = require('./lib/mime');
+const AdmZip = require('adm-zip');
 
 const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || '0.0.0.0';
@@ -386,6 +387,31 @@ async function unpackUpload(file, destDir) {
 
 // Lista i modyfikacje projektów są dostępne wyłącznie dla zalogowanego
 // właściciela. Widok recenzji (/v/<id>) i komentarze pozostają publiczne.
+/**
+ * Wtyczka WordPress z wpisanym adresem tej instancji: wstawia skrypt warstwy
+ * komentarzy i zezwala na wyświetlanie strony w ramce widoku recenzji
+ * (CSP frame-ancestors, które przeglądarki stawiają ponad X-Frame-Options).
+ */
+const WP_PLUGIN_FILE = path.join(__dirname, 'wp-plugin', 'design-review.php');
+app.get('/api/wp-plugin', auth.requireAuthApi, (req, res) => {
+  let source;
+  try {
+    source = fs.readFileSync(WP_PLUGIN_FILE, 'utf8');
+  } catch {
+    return res.status(500).json({ error: 'Brak pliku wtyczki na serwerze.' });
+  }
+  // Origin trafia do stałej PHP w apostrofach.
+  const origin = publicOrigin(req).replace(/[\\']/g, '');
+  const zip = new AdmZip();
+  zip.addFile('design-review/design-review.php', Buffer.from(source.replace('__DESIGN_REVIEW_ORIGIN__', origin), 'utf8'));
+  res.set({
+    'Content-Type': 'application/zip',
+    'Content-Disposition': 'attachment; filename="design-review-wordpress.zip"',
+    'Cache-Control': 'no-store',
+  });
+  res.send(zip.toBuffer());
+});
+
 app.get('/api/projects', auth.requireAuthApi, (req, res) => {
   res.json({ projects: store.listProjects().map(projectDto), snippet: annotatorSnippet(req) });
 });

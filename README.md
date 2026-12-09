@@ -229,7 +229,10 @@ i bez zrzutów ekranu:
 
 1. W sekcji **🌐 Recenzja strony na żywo** podaj adres strony
    (np. `https://twoja-strona.pl/oferta/`; `https://` można pominąć).
-2. Pojawi się okno z gotowym skryptem i przyciskiem **📋 Kopiuj skrypt**:
+2. Na WordPressie najprościej użyć **wtyczki** (przycisk **🔌 Pobierz wtyczkę
+   WordPress** w oknie po dodaniu strony albo ikona 🔌 przy stronie na liście) –
+   zob. [Wtyczka WordPress](#wtyczka-wordpress). Bez wtyczki: w oknie jest gotowy
+   skrypt i przycisk **📋 Kopiuj skrypt**:
    ```html
    <script>
    /* Design Review – warstwa komentarzy; ładuje się tylko w ramce widoku recenzji. */
@@ -305,10 +308,12 @@ Wymagania i ograniczenia:
   nie wczyta skryptu z `http://` ani z `localhost`) – ustaw też `PUBLIC_URL`.
 - Strona nie może blokować wyświetlania w ramce nagłówkami `X-Frame-Options`
   albo CSP `frame-ancestors` (dodają je czasem wtyczki bezpieczeństwa, hosting
-  lub Cloudflare). Skrypt tego nie obejdzie – w takim przypadku potrzebna jest
-  zmiana konfiguracji albo plugin (planowany).
+  lub Cloudflare). Sam skrypt tego nie obejdzie – na WordPressie pomoże
+  [wtyczka](#wtyczka-wordpress), w innym przypadku potrzebna jest zmiana
+  konfiguracji serwera (`Content-Security-Policy: frame-ancestors 'self' <adres Design Review>`).
 - Wtyczki optymalizujące (WP Rocket, Autoptimize, LiteSpeed): wyklucz
-  `annotator.js` z łączenia i opóźniania skryptów (najlepiej po nazwie pliku).
+  wklejony skrypt i `annotator.js` z łączenia i opóźniania skryptów (wtyczka
+  Design Review robi to sama).
 - Jeśli recenzowana strona ma własną politykę **CSP**, musi dopuszczać warstwę
   adnotacji: `script-src` – origin aplikacji (wczytanie `/annotator.js`),
   `style-src` – `'unsafe-inline'` (warstwa wstrzykuje własny element `<style>`),
@@ -317,6 +322,42 @@ Wymagania i ograniczenia:
 - Recenzować da się strony dostępne publicznie. Podgląd wersji roboczych
   (`?preview=true`) wymaga zalogowania do WordPressa, a ciasteczka logowania
   nie są wysyłane w ramce z innej domeny.
+
+#### Wtyczka WordPress
+
+Plik `wp-plugin/design-review.php`; aplikacja podaje go jako ZIP
+(`GET /api/wp-plugin`) z już wpisanym własnym adresem. Instalacja: Wtyczki →
+Dodaj nową → Wyślij wtyczkę na serwer → Włącz. Po zakończeniu przeglądu
+wystarczy ją wyłączyć.
+
+Co robi:
+
+- **Wstawia skrypt warstwy komentarzy** (ten sam co do wklejenia, na końcu
+  `<body>`), z atrybutami wyłączającymi opóźnianie i łączenie skryptów w WP
+  Rocket, LiteSpeed, Autoptimize i Cloudflare Rocket Loader. Ręcznie wklejony
+  skrypt (Elementor → Custom Code, WPCode) należy wtedy usunąć.
+- **Zezwala na wyświetlanie strony w ramce widoku recenzji**: dodaje nagłówek
+  `Content-Security-Policy: frame-ancestors 'self' <adres Design Review>`.
+  Gdy odpowiedź ma CSP z `frame-ancestors`, przeglądarki pomijają
+  `X-Frame-Options` – także ten dokładany przez nginx lub hosting, którego PHP
+  nie może usunąć. `'self'` zostaje, więc podgląd w edytorze Elementora działa,
+  a obce strony nadal nie mogą osadzić witryny. Istniejące reguły CSP z PHP
+  (np. z wtyczki bezpieczeństwa) wtyczka uzupełnia o adres Design Review,
+  a `X-Frame-Options` ustawiony z PHP usuwa. Panel administracyjny i ekran
+  logowania pozostają bez zmian.
+- **Ustawienia → Design Review**: adres aplikacji (puste pole wyłącza
+  działanie) i przycisk *Sprawdź nagłówki*, który pobiera stronę główną razem
+  z nagłówkami serwera i mówi, czy widok recenzji może ją wyświetlić.
+
+Czego wtyczka nie obejdzie (pokaże to *Sprawdź nagłówki*):
+
+- **Serwer, hosting lub Cloudflare wysyła własną regułę `frame-ancestors`.**
+  Przy kilku regułach CSP przeglądarka wymaga spełnienia wszystkich, więc
+  regułę można tylko zaostrzyć – adres Design Review trzeba dopisać
+  w konfiguracji serwera.
+- **Strony podawane z cache bez udziału PHP** (WP Rocket, cache nginx/Varnish)
+  nie dostają nagłówka. Po włączeniu wtyczki wyczyść cache, a jeśli to nie
+  pomaga – wyłącz go na czas przeglądu.
 
 ### Podmiana plików (nowa wersja)
 
@@ -522,6 +563,7 @@ public/dialog.js       wspólne okno potwierdzenia w stylu aplikacji
 public/view.html       widok recenzji
 public/view.js         logika widoku recenzji (panel komentarzy)
 public/annotator.js    warstwa adnotacji działająca wewnątrz podglądanej strony (także wklejana na strony na żywo)
+wp-plugin/             wtyczka WordPress dla stron na żywo (skrypt + zgoda na wyświetlanie w ramce)
 public/styles.css      style interfejsu
 scripts/smoke-test.js  testy „dymne” API
 data/                  db.json + komentarze + config.json (tworzone automatycznie)
@@ -551,6 +593,7 @@ sample/landing.zip     przykładowa strona do testów
 | `GET` | `/api/projects/:id` | publiczny\* | szczegóły strony + komentarze |
 | `GET` | `/api/projects/:id/archive` | publiczny\* | archiwum ZIP z plikami strony (bez komentarzy); nie dotyczy stron na żywo |
 | `GET` | `/api/projects/:id/comments` | publiczny\* | lista komentarzy |
+| `GET` | `/api/wp-plugin` | **tylko zalogowany** | wtyczka WordPress (ZIP) z wpisanym adresem tej instancji |
 | `GET` | `/api/projects/:id/agent-export` | **tylko zalogowany** | nierozwiązane komentarze jako instrukcja dla agenta AI (`text/markdown`) |
 | `POST` | `/api/projects/:id/comments` | publiczny\* | dodanie komentarza (opcjonalnie `email` – powiadomienia o odpowiedziach); zwraca `mentions` i `subscription` |
 | `PATCH` | `/api/projects/:id/comments/:commentId` | publiczny\* | zmiana treści / statusu „rozwiązany” |

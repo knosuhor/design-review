@@ -480,6 +480,18 @@ async function main() {
       && /window\.top === window/.test(liveJson.snippet || ''),
     liveJson.snippet);
 
+  const pluginRes = await fetch(`${BASE}/api/wp-plugin`);
+  const pluginZip = new (require('adm-zip'))(Buffer.from(await pluginRes.arrayBuffer()));
+  const pluginEntry = pluginZip.getEntry('design-review/design-review.php');
+  const pluginSrc = pluginEntry ? pluginEntry.getData().toString('utf8') : '';
+  check('wtyczka WordPress: ZIP z plikiem design-review/design-review.php',
+    pluginRes.status === 200 && /zip/.test(pluginRes.headers.get('content-type') || '') && !!pluginEntry,
+    pluginRes.status);
+  check('wtyczka ma wpisany adres instancji (bez znacznika)',
+    /define\('DESIGN_REVIEW_DEFAULT_ORIGIN', 'https?:\/\/[^']+'\)/.test(pluginSrc) && !pluginSrc.includes('__DESIGN_REVIEW_ORIGIN__'));
+  check('wtyczka WordPress tylko po zalogowaniu',
+    (await realFetch(`${BASE}/api/wp-plugin`)).status === 401);
+
   const listLive = await (await fetch(`${BASE}/api/projects`)).json();
   check('lista projektów podaje skrypt', listLive.snippet === liveJson.snippet);
   check('strona na żywo jest na liście', listLive.projects.some((p) => p.id === live.id && p.kind === 'url'));

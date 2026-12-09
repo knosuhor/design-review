@@ -134,12 +134,21 @@
 </dialog>
 
 <dialog id="snippet-dialog" class="dialog wide">
-  <h3>Dodaj skrypt na stronie</h3>
+  <h3>Podłącz stronę do Design Review</h3>
   <p class="muted small">
     <span id="snippet-lead"></span>
-    Żeby recenzenci mogli ją komentować, wklej poniższy skrypt raz na tej stronie –
-    działa na wszystkich jej podstronach.
+    Na WordPressie najprościej zainstalować wtyczkę: wstawia skrypt komentarzy i zezwala
+    na wyświetlanie strony w ramce widoku recenzji, nawet gdy serwer wysyła
+    <code>X-Frame-Options</code>.
   </p>
+  <ol class="muted">
+    <li><a class="btn" href="/api/wp-plugin" download>🔌 Pobierz wtyczkę WordPress</a>
+      → Wtyczki → Dodaj nową → Wyślij wtyczkę na serwer → Włącz.</li>
+    <li>Ustawienia → Design Review → <i>Sprawdź nagłówki</i> powie, czy strona da się osadzić.</li>
+    <li>Po zakończeniu przeglądu wyłącz wtyczkę.</li>
+  </ol>
+  <p class="muted small">Bez wtyczki (inny CMS, WordPress bez dostępu do wtyczek): wklej poniższy skrypt
+    raz na stronie – działa na wszystkich jej podstronach.</p>
   <textarea class="snippet" id="snippet-text" rows="11" readonly spellcheck="false"></textarea>
   <ol class="muted">
     <li>Najprościej: wtyczka <b>WPCode</b> (Code Snippets → Header &amp; Footer → <i>Footer</i>)
@@ -148,8 +157,10 @@
       wyklucz ten skrypt i <code>annotator.js</code> z łączenia i opóźniania skryptów.</li>
     <li>Dla zwykłych odwiedzających skrypt nic nie zmienia – niczego nie pobiera i nie spowalnia
       strony; warstwa komentarzy ładuje się tylko w widoku recenzji.</li>
-    <li>Wcześniej wklejony skrypt <code>&lt;script src="…/annotator.js" defer&gt;</code> zamień na ten –
-      tamten wstrzymywał start strony, gdy serwer Design Review był niedostępny.</li>
+    <li>Wcześniej wklejony skrypt <code>&lt;script src="…/annotator.js" defer&gt;</code> zamień na ten
+      (albo na wtyczkę) – tamten wstrzymywał start strony, gdy serwer Design Review był niedostępny.</li>
+    <li>Gdy strona w widoku recenzji jest pusta, serwer blokuje ramki (<code>X-Frame-Options</code>) –
+      pomoże wtyczka albo nagłówek <code>Content-Security-Policy: frame-ancestors 'self' &lt;adres Design Review&gt;</code>.</li>
   </ol>
   <div class="dialog-actions">
     <span class="spacer"></span>

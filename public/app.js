@@ -279,6 +279,14 @@ function renderProjects(projects) {
     scriptBtn.setAttribute('aria-label', scriptBtn.title);
     scriptBtn.addEventListener('click', () => copyScript());
 
+    const pluginBtn = document.createElement('a');
+    pluginBtn.className = 'btn icon';
+    pluginBtn.href = '/api/wp-plugin';
+    pluginBtn.setAttribute('download', '');
+    pluginBtn.textContent = '🔌';
+    pluginBtn.title = 'Pobierz wtyczkę WordPress (skrypt + zgoda na wyświetlanie w ramce)';
+    pluginBtn.setAttribute('aria-label', pluginBtn.title);
+
     const urlBtn = document.createElement('button');
     urlBtn.className = 'btn icon';
     urlBtn.type = 'button';
@@ -342,7 +350,7 @@ function renderProjects(projects) {
       }
     });
 
-    if (live) actions.append(openBtn, openTab, urlBtn, scriptBtn, pwBtn, delBtn);
+    if (live) actions.append(openBtn, openTab, urlBtn, scriptBtn, pluginBtn, pwBtn, delBtn);
     else actions.append(openBtn, openTab, replaceBtn, zipBtn, pwBtn, delBtn);
     item.append(thumb, main, actions);
     listEl.appendChild(item);
