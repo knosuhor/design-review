@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Design Review – komentarze na stronie
  * Description:       Pozwala komentować stronę w widoku recenzji Design Review: wstawia skrypt warstwy komentarzy i zezwala na wyświetlanie strony w ramce widoku recenzji (nagłówek CSP frame-ancestors). Zwykli odwiedzający nie widzą żadnej zmiany. Po zakończeniu przeglądu po prostu wyłącz wtyczkę.
- * Version:           1.0.0
+ * Version:           1.1.0
  * Requires at least: 5.0
  * Requires PHP:      7.0
  * License:           MIT
@@ -125,8 +125,10 @@ add_action('send_headers', 'design_review_send_headers', 9999);
  * Skrypt ładujący warstwę komentarzy.
  *
  * Nie wstawia <script src> wprost: zwykły odwiedzający niczego nie pobiera
- * z serwera Design Review, a w ramce widoku recenzji plik ładuje się
- * asynchronicznie – niedostępny serwer nie wstrzymuje startu strony.
+ * z serwera Design Review. W ramce widoku recenzji kod warstwy przychodzi
+ * od widoku przez postMessage, więc strona nie łączy się z serwerem Design
+ * Review – omija to blokadę Local Network Access w Chrome/Brave, gdy serwer
+ * ma adres prywatny (np. w sieci Tailscale).
  * Atrybuty wyłączają opóźnianie i łączenie skryptów w popularnych wtyczkach
  * optymalizujących (WP Rocket, LiteSpeed, Autoptimize, Cloudflare Rocket Loader).
  * --------------------------------------------------------------------- */
@@ -138,14 +140,26 @@ function design_review_print_loader() {
 	}
 	$json = json_encode($origin, JSON_UNESCAPED_SLASHES);
 	echo "\n<script id=\"design-review-loader\" data-cfasync=\"false\" data-no-optimize=\"1\" data-no-defer=\"1\" data-no-minify=\"1\" nowprocket>\n"
-		. "/* Design Review – warstwa komentarzy; ładuje się tylko w ramce widoku recenzji. */\n"
+		. "/* Design Review – warstwa komentarzy; działa tylko w ramce widoku recenzji. */\n"
 		. "(function (o) {\n"
 		. "  var a = location.ancestorOrigins;\n"
 		. "  if (window.top === window || (a && a.length && a[0] !== o)) return;\n"
-		. "  var s = document.createElement('script');\n"
-		. "  s.src = o + '/annotator.js';\n"
-		. "  s.async = true;\n"
-		. "  (document.head || document.documentElement).appendChild(s);\n"
+		. "  var done = false;\n"
+		. "  function run(code) {\n"
+		. "    if (done) return;\n"
+		. "    done = true;\n"
+		. "    var s = document.createElement('script');\n"
+		. "    s.setAttribute('data-origin', o);\n"
+		. "    if (code) s.text = code; else { s.src = o + '/annotator.js'; s.async = true; }\n"
+		. "    (document.head || document.documentElement).appendChild(s);\n"
+		. "  }\n"
+		. "  addEventListener('message', function (e) {\n"
+		. "    var d = e.data;\n"
+		. "    if (e.source === parent && e.origin === o && d && d.ns === 'design-review'\n"
+		. "      && d.type === 'annotator-code' && typeof d.code === 'string') run(d.code);\n"
+		. "  });\n"
+		. "  parent.postMessage({ ns: 'design-review', type: 'need-annotator' }, o);\n"
+		. "  setTimeout(function () { run(''); }, 5000);\n"
 		. '})(' . $json . ");\n"
 		. "</script>\n";
 }

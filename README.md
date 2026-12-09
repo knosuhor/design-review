@@ -235,17 +235,15 @@ i bez zrzutów ekranu:
    skrypt i przycisk **📋 Kopiuj skrypt**:
    ```html
    <script>
-   /* Design Review – warstwa komentarzy; ładuje się tylko w ramce widoku recenzji. */
+   /* Design Review – warstwa komentarzy; działa tylko w ramce widoku recenzji. */
    (function (o) {
      var a = location.ancestorOrigins;
      if (window.top === window || (a && a.length && a[0] !== o)) return;
-     var s = document.createElement('script');
-     s.src = o + '/annotator.js';
-     s.async = true;
-     (document.head || document.documentElement).appendChild(s);
+     /* … prosi widok recenzji o kod warstwy przez postMessage … */
    })("https://<adres-design-review>");
    </script>
    ```
+   (pełną treść podaje przycisk **📋 Kopiuj skrypt**).
    Wklej go **raz** na stronie – działa na wszystkich jej podstronach. Najprościej
    przez wtyczkę **WPCode** (Header & Footer → *Footer*) albo
    **Elementor → Custom Code** (koniec `<body>`). Skrypt jest ten sam dla
@@ -256,9 +254,15 @@ Jak to działa:
 
 - Skrypt **nie wstawia `<script src>` wprost**: zwykły odwiedzający (strona
   otwarta normalnie, nie w ramce) niczego nie pobiera z serwera Design Review,
-  a w ramce plik `annotator.js` ładuje się asynchronicznie. Niedostępny albo
-  wolny serwer Design Review nie wstrzymuje więc startu strony (Elementor,
-  animacje, lightbox). Ramki innych stron, np. podgląd w edytorze Elementora,
+  więc niedostępny albo wolny serwer nie wstrzymuje startu strony (Elementor,
+  animacje, lightbox).
+- W ramce widoku recenzji skrypt **prosi widok o kod warstwy przez
+  `postMessage`** i wstawia go inline – strona w ogóle nie łączy się z serwerem
+  Design Review. To omija blokadę *Local Network Access* w Chrome i Brave:
+  publiczna strona w ramce nie może pobierać plików z adresu prywatnego, a taki
+  ma np. serwer Design Review w sieci Tailscale (`*.ts.net` → `100.x.x.x`).
+  Gdy widok nie odpowie w 5 s (starsza wersja aplikacji), skrypt ładuje
+  `annotator.js` zwykłym `<script src>`. Ramki innych stron, np. podgląd w edytorze Elementora,
   rozpoznaje po `location.ancestorOrigins`. Starszy skrypt
   `<script src="…/annotator.js" defer>` warto zamienić na ten – `defer`
   wstrzymywał uruchomienie skryptów strony do czasu pobrania pliku.

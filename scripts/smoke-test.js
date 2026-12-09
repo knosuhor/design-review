@@ -479,6 +479,10 @@ async function main() {
     !/<script\s+src=/.test(liveJson.snippet || '') && /s\.async = true/.test(liveJson.snippet || '')
       && /window\.top === window/.test(liveJson.snippet || ''),
     liveJson.snippet);
+  check('skrypt prosi widok recenzji o kod warstwy (postMessage, bez zapytań do serwera)',
+    /type: 'need-annotator'/.test(liveJson.snippet || '') && /d\.type === 'annotator-code'/.test(liveJson.snippet || '')
+      && /data-origin/.test(liveJson.snippet || ''),
+    liveJson.snippet);
 
   const pluginRes = await fetch(`${BASE}/api/wp-plugin`);
   const pluginZip = new (require('adm-zip'))(Buffer.from(await pluginRes.arrayBuffer()));

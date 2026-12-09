@@ -173,24 +173,41 @@ function publicOrigin(req) {
 /**
  * Skrypt do wklejenia na stronie na żywo. Nie wstawia <script src> wprost:
  * zwykli odwiedzający (strona otwarta normalnie, nie w ramce) nie pobierają
- * niczego z serwera Design Review, a w ramce plik ładuje się asynchronicznie.
- * Dzięki temu niedostępny lub wolny serwer nigdy nie wstrzymuje ładowania
- * strony (np. startu Elementora – animacji, lightboxa, edytora). Ramki innych
- * stron (np. podgląd w edytorze Elementora) rozpoznajemy po ancestorOrigins.
+ * niczego z serwera Design Review, więc niedostępny serwer nie wstrzymuje
+ * strony (np. startu Elementora). W ramce widoku recenzji skrypt prosi widok
+ * o kod warstwy przez postMessage i wstawia go inline – strona nie wysyła
+ * żadnego zapytania do serwera Design Review. To omija blokadę Local Network
+ * Access w Chrome/Brave (publiczna strona w ramce nie może pobierać plików
+ * z adresu prywatnego, np. serwera w sieci Tailscale). Gdy widok nie odpowie
+ * (starsza wersja aplikacji), po 5 s plik ładuje się zwykłym <script src>.
+ * Ramki innych stron (np. podgląd w edytorze Elementora) rozpoznajemy po
+ * ancestorOrigins.
  * Bez wersji w adresie – zob. komentarz przy annotator().
  */
 function annotatorSnippet(req) {
   const origin = JSON.stringify(publicOrigin(req)).replace(/</g, '\\u003c');
   return [
     '<script>',
-    '/* Design Review – warstwa komentarzy; ładuje się tylko w ramce widoku recenzji. */',
+    '/* Design Review – warstwa komentarzy; działa tylko w ramce widoku recenzji. */',
     '(function (o) {',
     '  var a = location.ancestorOrigins;',
     '  if (window.top === window || (a && a.length && a[0] !== o)) return;',
-    "  var s = document.createElement('script');",
-    "  s.src = o + '/annotator.js';",
-    '  s.async = true;',
-    '  (document.head || document.documentElement).appendChild(s);',
+    '  var done = false;',
+    '  function run(code) {',
+    '    if (done) return;',
+    '    done = true;',
+    '    var s = document.createElement(\'script\');',
+    '    s.setAttribute(\'data-origin\', o);',
+    '    if (code) s.text = code; else { s.src = o + \'/annotator.js\'; s.async = true; }',
+    '    (document.head || document.documentElement).appendChild(s);',
+    '  }',
+    '  addEventListener(\'message\', function (e) {',
+    '    var d = e.data;',
+    '    if (e.source === parent && e.origin === o && d && d.ns === \'design-review\'',
+    '      && d.type === \'annotator-code\' && typeof d.code === \'string\') run(d.code);',
+    '  });',
+    '  parent.postMessage({ ns: \'design-review\', type: \'need-annotator\' }, o);',
+    '  setTimeout(function () { run(\'\'); }, 5000);',
     '})(' + origin + ');',
     '</script>',
   ].join('\n');

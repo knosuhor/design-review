@@ -164,6 +164,21 @@ async function api(path, options) {
  * Wiadomość do warstwy adnotacji. Wysyłana wyłącznie pod origin dokumentu,
  * który się zgłosił – jeśli ramka przeszła na obcą stronę, nic do niej nie trafi.
  */
+let annotatorCodePromise = null;
+/** Kod warstwy adnotacji (do wysłania skryptowi ładującemu na stronie na żywo). */
+function annotatorCode() {
+  if (!annotatorCodePromise) {
+    annotatorCodePromise = fetch('/annotator.js', { cache: 'no-cache' })
+      .then((res) => (res.ok ? res.text() : ''))
+      .catch(() => '')
+      .then((code) => {
+        if (!code) annotatorCodePromise = null; // spróbuj ponownie przy następnej prośbie
+        return code;
+      });
+  }
+  return annotatorCodePromise;
+}
+
 function postToChild(message, origin) {
   const target = origin || childOrigin;
   if (!iframe.contentWindow || !target) return;
@@ -985,6 +1000,15 @@ window.addEventListener('message', (e) => {
   if (!d || d.ns !== NS) return;
 
   switch (d.type) {
+    case 'need-annotator':
+      // Skrypt ładujący na stronie na żywo prosi o kod warstwy. Dostarczamy go
+      // stąd zamiast kazać stronie pobierać /annotator.js: Chrome i Brave
+      // blokują publicznej stronie w ramce zapytania do adresów prywatnych
+      // (Local Network Access), np. serwera Design Review w sieci Tailscale.
+      annotatorCode().then((code) => {
+        if (code) postToChild({ type: 'annotator-code', code }, e.origin);
+      });
+      break;
     case 'hello':
       // Nowy dokument w ramce – uruchom w nim warstwę adnotacji.
       markAlive(e.origin);
@@ -1116,7 +1140,10 @@ async function init() {
     nameEl.textContent = project.name;
     nameEl.title = project.name;
     currentPage = project.entry;
-    if (isLive()) allowedOrigins = project.origins || [project.origin];
+    if (isLive()) {
+      allowedOrigins = project.origins || [project.origin];
+      annotatorCode(); // pobierz zawczasu – strona poprosi o kod zaraz po wczytaniu
+    }
     renderMeta();
     document.title = project.name + ' – Design Review';
     openNew.href = project.entryUrl;

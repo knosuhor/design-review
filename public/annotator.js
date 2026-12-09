@@ -33,7 +33,13 @@
    * trafi, a warstwa pozostanie nieaktywna.
    */
   var PARENT_ORIGIN = (function () {
-    try { return SCRIPT && SCRIPT.src ? new URL(SCRIPT.src, win.location.href).origin : ''; } catch (e) { return ''; }
+    try {
+      if (SCRIPT && SCRIPT.src) return new URL(SCRIPT.src, win.location.href).origin;
+      // Strony na żywo: kod dostarcza widok recenzji przez postMessage, a skrypt
+      // ładujący wstawia go inline z atrybutem data-origin (zob. annotatorSnippet).
+      var declared = SCRIPT && SCRIPT.getAttribute && SCRIPT.getAttribute('data-origin');
+      return declared ? new URL(declared).origin : '';
+    } catch (e) { return ''; }
   })();
   if (!PARENT_ORIGIN) return;
 
